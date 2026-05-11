@@ -12,6 +12,7 @@ import com.battlecity.skin.SkinRenderer;
 import com.battlecity.ui.HUD;
 import com.battlecity.ui.MenuScreen;
 import com.battlecity.ui.SkinSelectScreen;
+import com.battlecity.util.Fonts;
 
 import javax.swing.*;
 import java.awt.*;
@@ -107,8 +108,8 @@ public class Game extends JPanel {
             case SKIN_SELECT -> skinSelect.render(g);
             case PLAYING     -> renderPlaying(g);
             case PAUSED      -> { renderPlaying(g); renderPauseOverlay(g); }
-            case LEVEL_COMPLETE -> { renderPlaying(g); renderOverlay(g, "LEVEL COMPLETE!", new Color(0xF5A623)); }
-            case GAME_OVER   -> { renderPlaying(g); renderOverlay(g, "GAME OVER", Color.RED); }
+            case LEVEL_COMPLETE -> { renderPlaying(g); renderOverlay(g, "УРОВЕНЬ ПРОЙДЕН!", new Color(0xF5A623)); }
+            case GAME_OVER   -> { renderPlaying(g); renderOverlay(g, "ИГРА ОКОНЧЕНА", Color.RED); }
         }
         g.dispose();
     }
@@ -128,9 +129,26 @@ public class Game extends JPanel {
         else if (action == SkinSelectScreen.ACTION_BACK) switchState(GameState.MENU);
     }
 
+    private int pauseSelected = 0; // 0=Resume, 1=Menu
+
     private void updatePaused() {
+        if (input.isJustPressed(KeyEvent.VK_UP) || input.isJustPressed(KeyEvent.VK_W)) {
+            pauseSelected = 0;
+        }
+        if (input.isJustPressed(KeyEvent.VK_DOWN) || input.isJustPressed(KeyEvent.VK_S)) {
+            pauseSelected = 1;
+        }
         if (input.isJustPressed(KeyEvent.VK_ESCAPE) || input.isJustPressed(KeyEvent.VK_P)) {
             state = GameState.PLAYING;
+            pauseSelected = 0;
+        }
+        if (input.isJustPressed(KeyEvent.VK_ENTER)) {
+            if (pauseSelected == 0) {
+                state = GameState.PLAYING;
+                pauseSelected = 0;
+            } else {
+                switchState(GameState.MENU);
+            }
         }
     }
 
@@ -308,31 +326,55 @@ public class Game extends JPanel {
     }
 
     private void renderPauseOverlay(Graphics2D g) {
-        g.setColor(new Color(0, 0, 0, 140));
-        g.fillRect(0, 0, Constants.PANEL_WIDTH, Constants.PANEL_HEIGHT);
+        int W = Constants.PANEL_WIDTH;
+        int H = Constants.PANEL_HEIGHT;
 
-        g.setFont(new Font("Monospaced", Font.BOLD, 36));
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                           RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+
+        g.setColor(new Color(0, 0, 0, 160));
+        g.fillRect(0, 0, W, H);
+
+        g.setFont(Fonts.bold(36));
         g.setColor(Color.WHITE);
-        String t = "PAUSED";
-        g.drawString(t, (Constants.PANEL_WIDTH - g.getFontMetrics().stringWidth(t)) / 2, Constants.PANEL_HEIGHT / 2);
+        String title = "ПАУЗА";
+        g.drawString(title, (W - g.getFontMetrics().stringWidth(title)) / 2, H / 2 - 40);
 
-        g.setFont(new Font("Monospaced", Font.PLAIN, 14));
-        g.setColor(new Color(0x888888));
-        String s = "Press ESC or P to resume";
-        g.drawString(s, (Constants.PANEL_WIDTH - g.getFontMetrics().stringWidth(s)) / 2, Constants.PANEL_HEIGHT / 2 + 30);
+        String[] items = {"ПРОДОЛЖИТЬ", "ГЛАВНОЕ МЕНЮ"};
+        g.setFont(Fonts.bold(18));
+        int startY = H / 2 + 10;
+        int lineH  = 36;
+
+        for (int i = 0; i < items.length; i++) {
+            g.setColor(i == pauseSelected ? Color.WHITE : new Color(0x888888));
+            int iw = g.getFontMetrics().stringWidth(items[i]);
+            g.drawString(items[i], (W - iw) / 2, startY + i * lineH);
+        }
+
+        g.setColor(new Color(0xF5A623));
+        int iw = g.getFontMetrics().stringWidth(items[pauseSelected]);
+        g.drawString("►", (W - iw) / 2 - 24, startY + pauseSelected * lineH);
+
+        g.setFont(Fonts.plain(12));
+        g.setColor(new Color(0x555555));
+        String hint = "↑↓ выбор   ENTER подтвердить   ESC продолжить";
+        g.drawString(hint, (W - g.getFontMetrics().stringWidth(hint)) / 2, H / 2 + 100);
     }
 
     private void renderOverlay(Graphics2D g, String text, Color color) {
         int W = Constants.PANEL_WIDTH, H = Constants.PANEL_HEIGHT;
 
-        float alpha    = Math.min(0.7f, overlayTimer / 500f);
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                           RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+
+        float alpha = Math.min(0.7f, overlayTimer / 500f);
         g.setColor(new Color(0, 0, 0, (int)(alpha * 200)));
         g.fillRect(0, 0, W, H);
 
         float progress = Math.min(1f, overlayTimer / 600f);
         int textY = (int)(H / 2f - 60 + (1f - progress) * 80);
 
-        g.setFont(new Font("Monospaced", Font.BOLD, 40));
+        g.setFont(Fonts.bold(38));
         int tw = g.getFontMetrics().stringWidth(text);
         g.setColor(Color.BLACK);
         g.drawString(text, (W - tw) / 2 + 3, textY + 3);
@@ -340,15 +382,15 @@ public class Game extends JPanel {
         g.drawString(text, (W - tw) / 2, textY);
 
         if (state == GameState.LEVEL_COMPLETE) {
-            g.setFont(new Font("Monospaced", Font.BOLD, 20));
+            g.setFont(Fonts.bold(20));
             g.setColor(Color.WHITE);
-            String sc = "SCORE: " + player.score;
+            String sc = "СЧЁТ: " + player.score;
             g.drawString(sc, (W - g.getFontMetrics().stringWidth(sc)) / 2, textY + 50);
         }
         if (state == GameState.GAME_OVER) {
-            g.setFont(new Font("Monospaced", Font.PLAIN, 16));
+            g.setFont(Fonts.plain(16));
             g.setColor(new Color(0xAAAAAA));
-            String hint = "Returning to menu...";
+            String hint = "Возврат в меню...";
             g.drawString(hint, (W - g.getFontMetrics().stringWidth(hint)) / 2, textY + 60);
         }
     }

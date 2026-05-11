@@ -2,16 +2,15 @@ package com.battlecity.ui;
 
 import com.battlecity.Constants;
 import com.battlecity.skin.Skin;
+import com.battlecity.util.Fonts;
 
 import java.awt.Color;
-import java.awt.Font;
 import java.awt.Graphics2D;
 
 public class HUD {
-    private static final Color BG = new Color(0x1A1A2E);
-    private static final Color FG = new Color(0xF5A623);
-    private static final Font FONT = new Font("Monospaced", Font.BOLD, 12);
-    private static final Font SMALL = new Font("Monospaced", Font.BOLD, 10);
+    private static final Color BG  = new Color(0x1A1A2E);
+    private static final Color FG  = new Color(0xF5A623);
+    private static final Color DIM = new Color(0x666666);
 
     public void render(Graphics2D g, Skin skin, int enemiesLeft, int lives, int score, int level) {
         int ox = Constants.PANEL_WIDTH;
@@ -21,16 +20,20 @@ public class HUD {
         g.setColor(BG);
         g.fillRect(ox, 0, w, h);
 
-        g.setFont(FONT);
-        g.setColor(FG);
+        // Divider
+        g.setColor(DIM);
+        g.fillRect(ox, 0, 1, h);
 
-        int y = 20;
-        g.drawString("ENEMY", ox + 20, y);
-        y += 18;
-
-        // Enemy icons — 2 columns
         int iconSize = 12;
         int cols = 2;
+        int y = 18;
+
+        // Enemies
+        g.setFont(Fonts.bold(11));
+        g.setColor(FG);
+        g.drawString("ВРАГИ", ox + 16, y);
+        y += 16;
+
         for (int i = 0; i < enemiesLeft; i++) {
             int col = i % cols;
             int row = i / cols;
@@ -45,11 +48,13 @@ public class HUD {
             }
         }
 
-        y += ((enemiesLeft + 1) / cols + 1) * (iconSize + 4) + 10;
+        y += ((Math.max(enemiesLeft, 1) + cols - 1) / cols) * (iconSize + 4) + 12;
 
+        // Lives
+        g.setFont(Fonts.bold(11));
         g.setColor(FG);
-        g.drawString("LIVES", ox + 20, y);
-        y += 18;
+        g.drawString("ЖИЗНИ", ox + 16, y);
+        y += 16;
 
         for (int i = 0; i < lives; i++) {
             int col = i % cols;
@@ -65,15 +70,16 @@ public class HUD {
             }
         }
 
-        y = h - 80;
+        // Score and level at the bottom
+        int by = h - 90;
         g.setColor(FG);
-        g.setFont(FONT);
-        g.drawString("SCORE", ox + 10, y);
-        y += 18;
-        g.setFont(SMALL);
-        g.drawString(String.format("%05d", score), ox + 10, y);
-        y += 24;
-        g.setFont(FONT);
-        g.drawString(String.format("LEVEL %02d", level), ox + 10, y);
+        g.setFont(Fonts.bold(11));
+        g.drawString("СЧЁТ", ox + 10, by);
+        by += 16;
+        g.setFont(Fonts.plain(12));
+        g.drawString(String.format("%05d", score), ox + 10, by);
+        by += 22;
+        g.setFont(Fonts.bold(11));
+        g.drawString(String.format("УРОВЕНЬ %02d", level), ox + 10, by);
     }
 }
